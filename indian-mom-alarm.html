@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indian Mom Alarm Clock</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --saffron: #FF6B00;
+    --turmeric: #F5B800;
+    --kumkum: #C0392B;
+    --gold: #D4AF37;
+    --cream: #FFF8E7;
+    --deep: #2D1B00;
+    --pink: #E91E8C;
+    --green: #1B5E20;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--deep);
+    font-family: 'Baloo 2', cursive;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Rangoli background pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(255,107,0,0.15) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(196,57,139,0.15) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(212,175,55,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .pattern-overlay {
+    position: fixed;
+    inset: 0;
+    background-image: 
+      repeating-linear-gradient(45deg, rgba(212,175,55,0.03) 0px, rgba(212,175,55,0.03) 1px, transparent 1px, transparent 20px),
+      repeating-linear-gradient(-45deg, rgba(212,175,55,0.03) 0px, rgba(212,175,55,0.03) 1px, transparent 1px, transparent 20px);
+    pointer-events: none;
+  }
+
+  .container {
+    background: linear-gradient(145deg, #3D2200, #1A0D00);
+    border: 3px solid var(--gold);
+    border-radius: 24px;
+    padding: 32px 28px;
+    width: 380px;
+    position: relative;
+    box-shadow:
+      0 0 0 1px rgba(212,175,55,0.3),
+      0 0 40px rgba(255,107,0,0.3),
+      0 20px 60px rgba(0,0,0,0.8),
+      inset 0 1px 0 rgba(212,175,55,0.2);
+  }
+
+  /* Decorative corner flowers */
+  .corner {
+    position: absolute;
+    font-size: 22px;
+    line-height: 1;
+    opacity: 0.7;
+  }
+  .corner.tl { top: 8px; left: 10px; }
+  .corner.tr { top: 8px; right: 10px; }
+  .corner.bl { bottom: 8px; left: 10px; }
+  .corner.br { bottom: 8px; right: 10px; }
+
+  .title-band {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .title-band h1 {
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--turmeric);
+    opacity: 0.8;
+  }
+
+  .title-band h2 {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(212,175,55,0.4);
+  }
+
+  /* Mom Face */
+  .mom-face-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 10px 0 16px;
+    position: relative;
+  }
+
+  .mom-face {
+    width: 110px;
+    height: 110px;
+    position: relative;
+  }
+
+  .mom-face svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 12px rgba(255,107,0,0.5));
+  }
+
+  /* Shaking animation when alarm goes off */
+  @keyframes shake {
+    0%,100% { transform: rotate(0deg); }
+    15% { transform: rotate(-8deg) scale(1.05); }
+    30% { transform: rotate(8deg) scale(1.08); }
+    45% { transform: rotate(-6deg) scale(1.05); }
+    60% { transform: rotate(6deg) scale(1.08); }
+    75% { transform: rotate(-4deg); }
+    90% { transform: rotate(4deg); }
+  }
+
+  @keyframes eyebrowRaise {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+
+  .mom-face.ringing {
+    animation: shake 0.5s ease-in-out infinite;
+  }
+
+  /* Speech bubble */
+  .speech-bubble {
+    position: absolute;
+    right: -10px;
+    top: -14px;
+    background: var(--kumkum);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: scale(0.8) translateY(4px);
+    transition: all 0.3s ease;
+    border: 2px solid rgba(255,255,255,0.3);
+    box-shadow: 0 4px 12px rgba(192,57,43,0.6);
+    max-width: 160px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.3;
+    z-index: 10;
+  }
+
+  .speech-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 20px;
+    border: 4px solid transparent;
+    border-top-color: var(--kumkum);
+  }
+
+  .speech-bubble.visible {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  /* Clock face */
+  .clock-face {
+    background: linear-gradient(135deg, #1A0A00, #2D1500);
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 20px 16px 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .clock-face::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(212,175,55,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .time-display {
+    font-size: 62px;
+    font-weight: 800;
+    color: var(--turmeric);
+    letter-spacing: -2px;
+    line-height: 1;
+    text-shadow:
+      0 0 30px rgba(245,184,0,0.8),
+      0 0 60px rgba(245,184,0,0.4);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .time-display span.colon {
+    animation: blink 1s step-start infinite;
+    display: inline-block;
+    width: 20px;
+    text-align: center;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.1; }
+  }
+
+  .date-display {
+    font-size: 12px;
+    color: rgba(212,175,55,0.6);
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  .ampm {
+    font-size: 18px;
+    color: var(--saffron);
+    font-weight: 600;
+    vertical-align: super;
+    margin-left: 4px;
+  }
+
+  /* Alarm section */
+  .alarm-section {
+    background: rgba(212,175,55,0.06);
+    border: 1px solid rgba(212,175,55,0.2);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .alarm-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.6;
+    margin-bottom: 8px;
+  }
+
+  .alarm-time-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .alarm-input {
+    background: rgba(0,0,0,0.4);
+    border: 1.5px solid rgba(212,175,55,0.3);
+    border-radius: 8px;
+    color: var(--turmeric);
+    font-family: 'Baloo 2', cursive;
+    font-size: 26px;
+    font-weight: 700;
+    padding: 6px 10px;
+    width: 100%;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .alarm-input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(212,175,55,0.2);
+  }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+  }
+
+  .toggle-label {
+    font-size: 13px;
+    color: rgba(255,255,255,0.7);
+    font-weight: 600;
+  }
+
+  .toggle {
+    position: relative;
+    width: 50px;
+    height: 26px;
+    cursor: pointer;
+  }
+
+  .toggle input { display: none; }
+
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.1);
+    border-radius: 13px;
+    border: 1px solid rgba(212,175,55,0.3);
+    transition: all 0.3s;
+  }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 50%;
+    transition: all 0.3s;
+  }
+
+  .toggle input:checked ~ .toggle-track {
+    background: var(--saffron);
+    border-color: var(--turmeric);
+    box-shadow: 0 0 10px rgba(255,107,0,0.5);
+  }
+
+  .toggle input:checked ~ .toggle-thumb {
+    transform: translateX(24px);
+    background: white;
+  }
+
+  /* Snooze button */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Baloo 2', cursive;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-snooze {
+    background: linear-gradient(135deg, #8B4513, #5C2E00);
+    color: var(--turmeric);
+    border: 1px solid rgba(212,175,55,0.3);
+  }
+
+  .btn-snooze:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(212,175,55,0.2);
+  }
+
+  .btn-dismiss {
+    background: linear-gradient(135deg, var(--kumkum), #8B0000);
+    color: white;
+    border: 1px solid rgba(255,100,100,0.3);
+  }
+
+  .btn-dismiss:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(192,57,43,0.4);
+  }
+
+  .btn:active {
+    transform: scale(0.97) translateY(0);
+  }
+
+  /* Status text */
+  .status-text {
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255,255,255,0.35);
+    margin-top: 12px;
+    min-height: 16px;
+    transition: all 0.3s;
+  }
+
+  .status-text.active {
+    color: var(--turmeric);
+    text-shadow: 0 0 10px rgba(245,184,0,0.5);
+  }
+
+  /* Alarm ringing screen overlay */
+  @keyframes flashBg {
+    0%, 100% { background-color: transparent; }
+    50% { background-color: rgba(255,107,0,0.08); }
+  }
+
+  .container.ringing {
+    animation: flashBg 0.5s ease-in-out infinite;
+    border-color: var(--saffron);
+    box-shadow:
+      0 0 0 1px rgba(255,107,0,0.5),
+      0 0 60px rgba(255,107,0,0.5),
+      0 20px 60px rgba(0,0,0,0.8),
+      inset 0 1px 0 rgba(212,175,55,0.2);
+  }
+
+  /* Snooze counter */
+  .snooze-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: var(--kumkum);
+    color: white;
+    font-size: 10px;
+    font-weight: 800;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--deep);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .snooze-badge.show { opacity: 1; }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212,175,55,0.3), transparent);
+    margin: 14px 0;
+  }
+
+  /* Nag messages ticker */
+  .nag-ticker {
+    font-size: 11px;
+    color: var(--turmeric);
+    text-align: center;
+    opacity: 0.7;
+    font-style: italic;
+    min-height: 18px;
+    transition: opacity 0.4s;
+  }
+</style>
+</head>
+<body>
+<div class="pattern-overlay"></div>
+
+<div class="container" id="mainContainer">
+  <div class="corner tl">🌸</div>
+  <div class="corner tr">🌸</div>
+  <div class="corner bl">🪔</div>
+  <div class="corner br">🪔</div>
+
+  <div class="title-band">
+    <h1>✦ Official ✦</h1>
+    <h2>Amma's Alarm Clock</h2>
+  </div>
+
+  <div class="mom-face-wrap">
+    <!-- Indian Mom SVG -->
+    <div class="mom-face" id="momFace">
+      <svg viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+        <!-- Saree pallav hint in background -->
+        <ellipse cx="55" cy="95" rx="42" ry="20" fill="#C0392B" opacity="0.5"/>
+        <ellipse cx="55" cy="98" rx="38" ry="14" fill="#E74C3C" opacity="0.6"/>
+        <!-- Gold border on saree -->
+        <ellipse cx="55" cy="98" rx="38" ry="14" fill="none" stroke="#D4AF37" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+        <!-- Blouse -->
+        <ellipse cx="55" cy="88" rx="28" ry="12" fill="#8B1A1A"/>
+
+        <!-- Neck -->
+        <ellipse cx="55" cy="72" rx="10" ry="10" fill="#D2956B"/>
+
+        <!-- Face -->
+        <ellipse cx="55" cy="50" rx="28" ry="30" fill="#C8804A"/>
+        <!-- Face shading -->
+        <ellipse cx="55" cy="52" rx="25" ry="26" fill="#D2956B"/>
+
+        <!-- Hair bun -->
+        <ellipse cx="55" cy="22" rx="24" ry="14" fill="#2D1A00"/>
+        <!-- Bun -->
+        <circle cx="55" cy="14" r="10" fill="#1A0D00"/>
+        <!-- Hair parting - sindoor line -->
+        <line x1="55" y1="16" x2="55" y2="26" stroke="#C0392B" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Maang tikka -->
+        <circle cx="55" cy="26" r="3.5" fill="#D4AF37"/>
+        <circle cx="55" cy="26" r="2" fill="#C0392B"/>
+
+        <!-- Eyebrows (expressive!) -->
+        <path id="leftBrow" d="M 33 40 Q 40 36 46 38" stroke="#2D1A00" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path id="rightBrow" d="M 64 38 Q 70 36 77 40" stroke="#2D1A00" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+        <!-- Eyes -->
+        <ellipse cx="40" cy="46" rx="7" ry="5.5" fill="white"/>
+        <ellipse cx="70" cy="46" rx="7" ry="5.5" fill="white"/>
+        <circle cx="41" cy="46" r="4" fill="#3D2000"/>
+        <circle cx="71" cy="46" r="4" fill="#3D2000"/>
+        <circle cx="42.5" cy="44.5" r="1.5" fill="white"/>
+        <circle cx="72.5" cy="44.5" r="1.5" fill="white"/>
+        <!-- Kajal -->
+        <path d="M 33 46 Q 40 51 47 46" stroke="#1A0D00" stroke-width="1.2" fill="none"/>
+        <path d="M 63 46 Q 70 51 77 46" stroke="#1A0D00" stroke-width="1.2" fill="none"/>
+
+        <!-- Nose -->
+        <ellipse cx="55" cy="55" rx="5" ry="4" fill="#B8723A"/>
+        <!-- Nose pin -->
+        <circle cx="60" cy="54" r="2" fill="#D4AF37"/>
+        <circle cx="60" cy="54" r="1" fill="#C0392B"/>
+
+        <!-- Mouth - neutral/stern -->
+        <path id="momMouth" d="M 47 65 Q 55 63 63 65" stroke="#8B4513" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+        <!-- Bindi -->
+        <circle cx="55" cy="33" r="4" fill="#C0392B"/>
+        <circle cx="55" cy="33" r="2" fill="#FF6B6B"/>
+
+        <!-- Earrings -->
+        <circle cx="27" cy="52" r="4" fill="#D4AF37" stroke="#B8860B" stroke-width="1"/>
+        <ellipse cx="27" cy="59" rx="3" ry="5" fill="#D4AF37" stroke="#B8860B" stroke-width="0.8"/>
+        <circle cx="83" cy="52" r="4" fill="#D4AF37" stroke="#B8860B" stroke-width="1"/>
+        <ellipse cx="83" cy="59" rx="3" ry="5" fill="#D4AF37" stroke="#B8860B" stroke-width="0.8"/>
+
+        <!-- Glasses (optional, makes her look extra aunty) -->
+        <rect x="31" y="41" width="18" height="12" rx="5" fill="none" stroke="#5C3317" stroke-width="2"/>
+        <rect x="61" y="41" width="18" height="12" rx="5" fill="none" stroke="#5C3317" stroke-width="2"/>
+        <line x1="49" y1="47" x2="61" y2="47" stroke="#5C3317" stroke-width="2"/>
+        <line x1="31" y1="47" x2="27" y2="49" stroke="#5C3317" stroke-width="1.5"/>
+        <line x1="79" y1="47" x2="83" y2="49" stroke="#5C3317" stroke-width="1.5"/>
+
+        <!-- Necklace -->
+        <path d="M 36 78 Q 55 88 74 78" stroke="#D4AF37" stroke-width="2" fill="none"/>
+        <circle cx="45" cy="82" r="2.5" fill="#D4AF37"/>
+        <circle cx="55" cy="85" r="3" fill="#D4AF37"/>
+        <circle cx="65" cy="82" r="2.5" fill="#D4AF37"/>
+        <circle cx="55" cy="85" r="1.5" fill="#C0392B"/>
+      </svg>
+    </div>
+    <div class="speech-bubble" id="speechBubble">Uthoo! Kitna sota hai!</div>
+  </div>
+
+  <div class="clock-face">
+    <div class="time-display" id="timeDisplay">
+      <span id="hours">00</span><span class="colon">:</span><span id="minutes">00</span><span class="colon">:</span><span id="seconds">00</span><span class="ampm" id="ampm">AM</span>
+    </div>
+    <div class="date-display" id="dateDisplay"></div>
+  </div>
+
+  <div class="alarm-section">
+    <div class="alarm-label">⏰ Set Alarm (HH:MM)</div>
+    <div class="alarm-time-row">
+      <input type="time" class="alarm-input" id="alarmInput" value="07:00">
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Activate Alarm</span>
+      <label class="toggle">
+        <input type="checkbox" id="alarmToggle">
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="btn-row">
+    <div style="position:relative; flex:1">
+      <button class="btn btn-snooze" id="snoozeBtn" onclick="snooze()">😴 5 min Snooze</button>
+      <div class="snooze-badge" id="snoozeBadge">0</div>
+    </div>
+    <button class="btn btn-dismiss" id="dismissBtn" onclick="dismiss()">✋ Dismiss</button>
+  </div>
+
+  <div class="nag-ticker" id="nagTicker">*stirs chai disapprovingly*</div>
+  <div class="status-text" id="statusText">Alarm is off</div>
+</div>
+
+<script>
+  const nagMessages = [
+    "*stirs chai disapprovingly*",
+    "Padosi ke beta 5 baje uthta hai 🙄",
+    "Mera zindagi barbaad kar diya tumne",
+    "Doctor banna tha, alarm nahi sun sakta?",
+    "Khana thanda ho jayega, phir mat bolna",
+    "IAS officer bante toh yeh din nahi aata",
+    "Ghar ka koi kaam nahi karna tujhe",
+    "Dekh, kapde dhone bhi tere nahi",
+    "Sharma ji ka beta 6 baje gym jaata hai",
+    "Maine kya socha tha, kya ho gaya",
+    "Ab sab ko bata dunga tumhara haal",
+  ];
+
+  const alarmMessages = [
+    "UTHO ABHI! 🔥",
+    "Kitna sota hai?! Uth!",
+    "Chai thandi ho rahi hai!",
+    "Teen baar bol diya! UTHO!",
+    "Sharma ji ka beta uthh gaya!",
+    "SUBAH HO GAYI, UTHOOOO!",
+    "Ek call mein nahi uthta??",
+    "Bilkul baap jaisa — soo raha hai!",
+    "Office/school jaana nahi kya?!",
+  ];
+
+  let alarmInterval = null;
+  let clockInterval = null;
+  let isRinging = false;
+  let snoozeCount = 0;
+  let nagIndex = 0;
+  let alarmMsgIndex = 0;
+  let audioCtx = null;
+
+  // Clock
+  function updateClock() {
+    const now = new Date();
+    let h = now.getHours();
+    const m = now.getMinutes();
+    const s = now.getSeconds();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+
+    document.getElementById('hours').textContent = String(h).padStart(2, '0');
+    document.getElementById('minutes').textContent = String(m).padStart(2, '0');
+    document.getElementById('seconds').textContent = String(s).padStart(2, '0');
+    document.getElementById('ampm').textContent = ampm;
+
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('dateDisplay').textContent =
+      `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+    // Check alarm
+    if (document.getElementById('alarmToggle').checked && !isRinging) {
+      const alarmVal = document.getElementById('alarmInput').value;
+      if (alarmVal) {
+        const [ah, am] = alarmVal.split(':').map(Number);
+        if (now.getHours() === ah && now.getMinutes() === am && now.getSeconds() === 0) {
+          triggerAlarm();
+        }
+      }
+    }
+  }
+
+  // Nag ticker rotation
+  function rotatNag() {
+    const el = document.getElementById('nagTicker');
+    el.style.opacity = '0';
+    setTimeout(() => {
+      nagIndex = (nagIndex + 1) % nagMessages.length;
+      el.textContent = nagMessages[nagIndex];
+      el.style.opacity = '0.7';
+    }, 400);
+  }
+
+  // Sound using Web Audio API - harsh, urgent tone
+  function playAlarmSound() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      
+      const patterns = [
+        { freq: 880, dur: 0.12 }, { freq: 0, dur: 0.05 },
+        { freq: 880, dur: 0.12 }, { freq: 0, dur: 0.05 },
+        { freq: 1100, dur: 0.25 }, { freq: 0, dur: 0.15 },
+      ];
+
+      let t = audioCtx.currentTime;
+      patterns.forEach(p => {
+        if (p.freq > 0) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(p.freq, t);
+          gain.gain.setValueAtTime(0.3, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + p.dur);
+          osc.start(t);
+          osc.stop(t + p.dur);
+        }
+        t += p.dur;
+      });
+    } catch(e) {}
+  }
+
+  function triggerAlarm() {
+    isRinging = true;
+    document.getElementById('mainContainer').classList.add('ringing');
+    document.getElementById('momFace').classList.add('ringing');
+    document.getElementById('speechBubble').classList.add('visible');
+
+    const status = document.getElementById('statusText');
+    status.classList.add('active');
+
+    alarmInterval = setInterval(() => {
+      playAlarmSound();
+      // Cycle through alarm messages
+      document.getElementById('speechBubble').textContent = alarmMessages[alarmMsgIndex % alarmMessages.length];
+      alarmMsgIndex++;
+      status.textContent = alarmMessages[(alarmMsgIndex + 2) % alarmMessages.length];
+    }, 1200);
+
+    // First sound immediately
+    playAlarmSound();
+    status.textContent = '🔔 ALARM! UTHOO!';
+  }
+
+  function snooze() {
+    if (!isRinging) return;
+    snoozeCount++;
+    clearInterval(alarmInterval);
+    isRinging = false;
+    document.getElementById('mainContainer').classList.remove('ringing');
+    document.getElementById('momFace').classList.remove('ringing');
+
+    const badge = document.getElementById('snoozeBadge');
+    badge.textContent = snoozeCount;
+    badge.classList.add('show');
+
+    const status = document.getElementById('statusText');
+    status.classList.remove('active');
+
+    // Mom gets angrier with each snooze
+    const snoozeNags = [
+      "5 minute... theek hai 😤",
+      "PHIR SNOOZE?! Bas karo!",
+      "Teen baar! Log kya bolenge!",
+      "Sharma ji ko bol dena? 😡",
+    ];
+    document.getElementById('speechBubble').textContent = snoozeNags[Math.min(snoozeCount - 1, snoozeNags.length - 1)];
+
+    setTimeout(() => {
+      document.getElementById('speechBubble').classList.remove('visible');
+      status.textContent = `Snooze #${snoozeCount} – 5 min remaining`;
+    }, 2000);
+
+    // Re-trigger after 5 minutes (or 8 seconds for demo)
+    const snoozeDelay = 5 * 60 * 1000;
+    setTimeout(() => {
+      if (document.getElementById('alarmToggle').checked) {
+        triggerAlarm();
+      }
+    }, snoozeDelay);
+  }
+
+  function dismiss() {
+    if (!isRinging && !document.getElementById('alarmToggle').checked) return;
+    clearInterval(alarmInterval);
+    isRinging = false;
+    document.getElementById('mainContainer').classList.remove('ringing');
+    document.getElementById('momFace').classList.remove('ringing');
+    document.getElementById('alarmToggle').checked = false;
+
+    const dismissMsgs = [
+      "Theek hai, uth gaye... finally 🙄",
+      "Kal se 5 baje! Promise karo!",
+      "Chai pi lo, thandi ho gayi",
+      "Aaj late mat karna office!",
+    ];
+
+    document.getElementById('speechBubble').textContent = dismissMsgs[Math.floor(Math.random() * dismissMsgs.length)];
+    document.getElementById('speechBubble').classList.add('visible');
+
+    setTimeout(() => {
+      document.getElementById('speechBubble').classList.remove('visible');
+    }, 3000);
+
+    const status = document.getElementById('statusText');
+    status.classList.remove('active');
+    status.textContent = 'Alarm dismissed ✓';
+    snoozeCount = 0;
+    document.getElementById('snoozeBadge').classList.remove('show');
+  }
+
+  // Toggle status text
+  document.getElementById('alarmToggle').addEventListener('change', function() {
+    const status = document.getElementById('statusText');
+    if (this.checked) {
+      const val = document.getElementById('alarmInput').value;
+      const [h, m] = val.split(':').map(Number);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 || 12;
+      status.textContent = `Alarm set for ${h12}:${String(m).padStart(2,'0')} ${ampm} 🔔`;
+      status.classList.add('active');
+      document.getElementById('speechBubble').textContent = 'Theek hai, set kar diya 🙄';
+      document.getElementById('speechBubble').classList.add('visible');
+      setTimeout(() => document.getElementById('speechBubble').classList.remove('visible'), 2500);
+    } else {
+      status.textContent = 'Alarm is off';
+      status.classList.remove('active');
+    }
+  });
+
+  // Demo alarm button - click the mom face to test
+  document.getElementById('momFace').style.cursor = 'pointer';
+  document.getElementById('momFace').title = 'Click to test alarm!';
+  document.getElementById('momFace').addEventListener('click', () => {
+    if (!isRinging) triggerAlarm();
+  });
+
+  // Start
+  updateClock();
+  clockInterval = setInterval(updateClock, 1000);
+  setInterval(rotatNag, 4000);
+</script>
+</body>
+</html>
